@@ -1,0 +1,31 @@
+# ── 빌드 산출물 (WebView2 프로필에 로그인 정보·방문 기록이 들어 있음) ──
+build/
+dist/
+*.exe
+*.WebView2/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# ── 개인정보: 실제 교사 성명·나이스 ID가 든 시간표 ──
+templates/전체_교사_시간표.csv
+templates/전체_교사_시간표.xlsx
+
+# ── 비밀 값·사용자 설정 ──
+.env
+config.json
+teacher_config.json
+oauth_client.json
+token*.json
+credentials*.json
+*.p12
+*.pfx
+*.key
+*.pem
+NPKI/
+
+# ── 작업 중 생성물 ──
+*.log
+캡처/
+출력/

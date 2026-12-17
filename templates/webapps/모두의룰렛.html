@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>멀티 룰렛 & 핀볼 추첨기</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+KR:wght@400;700;900&display=swap');
+:root{
+  --bg:#05080f;--surf:#0c1422;--bord:#1a2840;
+  --acc:#00e5ff;--hot:#ff3d5a;--gold:#ffd740;
+  --silver:#b0bec5;--bronze:#ff8f00;--green:#00e676;
+  --txt:#ddeeff;--mute:#4a6080;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--txt);height:100vh;overflow:hidden;display:flex;flex-direction:column}
+
+.topbar{height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:rgba(5,8,15,.98);border-bottom:1px solid var(--bord);flex-shrink:0; z-index: 100;}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:3px;background:linear-gradient(90deg,var(--acc),var(--hot));-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 7px rgba(255,61,90,.4))}
+.tbr{display:flex;gap:10px; align-items:center;}
+.auth-info{font-size:12px; color:var(--gold); font-weight:700; margin-right:5px; display:none;}
+.tbtn{padding:6px 14px;background:transparent;border:1px solid var(--bord);border-radius:6px;color:var(--mute);font-size:12px;font-family:'Noto Sans KR',sans-serif;cursor:pointer;transition:all .2s;font-weight:700;}
+.tbtn:hover{border-color:var(--acc);color:var(--acc)}
+
+.layout{display:grid;grid-template-columns:280px 1fr 250px;flex:1;overflow:hidden;min-height:0}
+.lp,.rp{background:var(--surf);display:flex;flex-direction:column;overflow:hidden; z-index:50;}
+.lp{border-right:1px solid var(--bord)}
+.rp{border-left:1px solid var(--bord)}
+.ph{padding:12px 16px;font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:2px;color:var(--acc);border-bottom:1px solid var(--bord);display:flex;align-items:center;gap:6px}
+.pb{padding:16px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;flex:1}
+
+.tabs{display:flex;background:rgba(0,0,0,.4);border-radius:6px;padding:3px;gap:3px;margin-bottom:5px;}
+.tab{flex:1;padding:8px 4px;background:transparent;border:none;color:var(--mute);font-size:12px;font-weight:700;border-radius:5px;cursor:pointer;transition:all .2s}
+.tab.on{background:linear-gradient(135deg,#0d47a1,#1565c0);color:#fff}
+.sec{display:none;flex-direction:column;gap:5px}.sec.on{display:flex}
+
+.fl{font-size:12px;color:var(--mute);margin-bottom:2px; font-weight:700;}
+textarea,input[type=number],input[type=text],input[type=password]{background:rgba(0,0,0,.5);border:1px solid var(--bord);border-radius:6px;color:var(--txt);font-family:'Noto Sans KR',sans-serif;font-size:13px;padding:10px;width:100%;outline:none;transition:border-color .2s}
+textarea{resize:vertical;min-height:120px;line-height:1.6}
+textarea:focus,input:focus{border-color:var(--acc)}
+
+.list-controls{display:flex; gap:5px; margin-top:2px; display:none;}
+.btn-sm{flex:1; padding:6px; background:var(--bord); color:var(--txt); border:none; border-radius:4px; font-size:11px; cursor:pointer;}
+.btn-sm:hover{background:var(--acc); color:#000;}
+
+.g-modes{display:flex; flex-direction:column; gap:6px;}
+.g-mode{padding:10px; background:rgba(0,0,0,.3); border:1px solid var(--bord); border-radius:8px; cursor:pointer; display:flex; align-items:center; gap:10px; transition:all .2s;}
+.g-mode:hover{border-color:var(--mute);}
+.g-mode.active{background:rgba(0,229,255,.1); border-color:var(--acc);}
+.g-mode.active .g-title{color:var(--acc);}
+.g-icon{font-size:20px;}
+.g-title{font-size:13px; font-weight:700; color:var(--txt);}
+.g-desc{font-size:10px; color:var(--mute); margin-top:2px;}
+
+.bmain{width:100%;padding:14px;background:linear-gradient(135deg,#e53935,#d81b60,#8e24aa);border:none;border-radius:8px;color:#fff;font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:3px;cursor:pointer;transition:all .2s;box-shadow:0 0 15px rgba(229,57,53,.3); margin-top:10px;}
+.bmain:hover{transform:translateY(-2px); box-shadow:0 0 25px rgba(229,57,53,.6);}
+.bsub{width:100%;padding:10px;background:rgba(0,0,0,.4);border:1px solid var(--bord);border-radius:6px;color:var(--mute);font-family:'Noto Sans KR',sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s}
+.bsub:hover{border-color:var(--acc);color:var(--acc)}
+
+/* ★ 미리보기 섞기 버튼 */
+.bpreview{width:100%;padding:10px;background:rgba(0,229,255,.08);border:1px solid var(--acc);border-radius:6px;color:var(--acc);font-family:'Noto Sans KR',sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s; display:none;}
+.bpreview:hover{background:rgba(0,229,255,.18);}
+
+.center{position:relative;overflow:hidden;background:#020306}
+#rc{display:block;width:100%;height:100%}
+
+#cdo{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(2,3,6,.6);backdrop-filter:blur(3px);z-index:10;transition:opacity .3s, transform .3s;}
+#cdo.gone{opacity:0; visibility:hidden; pointer-events:none; transform:scale(1.1);}
+.cn{font-family:'Bebas Neue',sans-serif;font-size:150px;line-height:1;background:linear-gradient(135deg,var(--acc),var(--hot));-webkit-background-clip:text;-webkit-text-fill-color:transparent;display:none}
+
+/* ★ 미리보기 오버레이 라벨 */
+#previewLabel{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:rgba(0,229,255,.15);border:1px solid var(--acc);color:var(--acc);font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:2px;padding:4px 16px;border-radius:20px;z-index:20;display:none;pointer-events:none;}
+
+.rl{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:6px}
+.emp{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--mute);font-size:12px;text-align:center;gap:8px;}
+.rc2{display:flex;align-items:center;gap:10px;padding:10px;background:rgba(0,0,0,.3);border:1px solid var(--bord);border-radius:8px;opacity:0;transform:translateX(10px);animation:sl .3s forwards; transition: all 0.2s ease;}
+@keyframes sl{to{opacity:1;transform:translateX(0)}}
+.rc2.r1{border-color:var(--gold);background:rgba(255,215,64,.08)}
+.rc2.r2{border-color:var(--silver)}.rc2.r3{border-color:var(--bronze)}
+.rb{min-width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:14px;background:rgba(255,255,255,.05);border:1px solid var(--bord);color:var(--mute);}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.8);backdrop-filter:blur(4px);z-index:999;display:none;align-items:center;justify-content:center;}
+.modal{background:var(--surf);border:1px solid var(--bord);border-radius:12px;width:340px;padding:28px;box-shadow:0 20px 50px rgba(0,0,0,.9); position:relative;}
+.m-close{position:absolute;top:14px;right:18px;color:var(--mute);cursor:pointer;font-size:20px;}
+.m-close:hover{color:var(--hot);}
+.m-title{font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--acc);letter-spacing:2px;margin-bottom:20px;text-align:center;}
+.m-form{display:flex;flex-direction:column;gap:14px;}
+.m-links{display:flex;justify-content:space-between;margin-top:10px;font-size:12px;}
+.m-links a{color:var(--mute);cursor:pointer;text-decoration:underline;}
+.m-links a:hover{color:var(--acc);}
+
+.list-item{padding:10px; background:rgba(0,0,0,.3); border:1px solid var(--bord); border-radius:6px; cursor:pointer;}
+.list-item:hover{border-color:var(--acc); background:rgba(0,229,255,.05);}
+.list-date{font-size:10px; color:var(--acc); margin-bottom:4px;}
+.list-preview{font-size:12px; color:var(--txt); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+
+.realtime-badge { font-size: 10px; padding: 2px 4px; background: var(--hot); color: #fff; border-radius: 4px; margin-left: 5px; animation: pulse 1s infinite; }
+@keyframes pulse { 0% { opacity: 0.7; } 50% { opacity: 1; transform: scale(1.05); } 100% { opacity: 0.7; } }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">🎲 MULTI ROULETTE</div>
+  <div class="tbr">
+    <span class="auth-info" style="display:inline;color:var(--gold)">선생님 (로컬 모드)</span>
+    <button class="tbtn" id="btnLogout" onclick="logout()" style="display:none; color:var(--hot); border-color:var(--hot);">로그아웃</button>
+  </div>
+</div>
+
+<div class="layout">
+  <aside class="lp">
+    <div class="ph">🎯 게임 및 참가자 설정</div>
+    <div class="pb">
+      <div class="fl">게임 모드 선택</div>
+      <div class="g-modes">
+        <div class="g-mode active" onclick="setGameType('pinball', this)">
+          <div class="g-icon">🚀</div>
+          <div><div class="g-title">익스트림 핀볼 레이싱</div><div class="g-desc">장애물을 뚫고 순위 결정</div></div>
+        </div>
+        <div class="g-mode" onclick="setGameType('roulette', this)">
+          <div class="g-icon">🎡</div>
+          <div><div class="g-title">회전 룰렛 (원판 돌리기)</div><div class="g-desc">짜릿한 단판 추첨 효과 극대화</div></div>
+        </div>
+        <div class="g-mode" onclick="setGameType('ladder', this)">
+          <div class="g-icon">🪜</div>
+          <div><div class="g-title">사다리 타기</div><div class="g-desc">공이 굴러가는 전통 매칭 게임</div></div>
+        </div>
+      </div>
+
+      <div class="tabs" style="margin-top:10px;">
+        <button class="tab on" onclick="setInputMode('name', this)">수동 이름 입력</button>
+        <button class="tab" onclick="setInputMode('num', this)">범위 번호 지정</button>
+      </div>
+
+      <div class="sec on" id="sName">
+        <textarea id="nTA" placeholder="김철수&#10;이영희&#10;박민준&#10;최수연" oninput="onNamesChange()"></textarea>
+        <div class="list-controls" id="listControls">
+          <button class="btn-sm" onclick="saveCurrentList()">💾 현재 명단 저장</button>
+          <button class="btn-sm" onclick="openModal('loadList')">📂 명단 불러오기</button>
+        </div>
+      </div>
+
+      <div class="sec" id="sNum">
+        <div style="display:flex; gap:10px; align-items:center;">
+          <input type="number" id="nS" value="1" min="1" placeholder="시작" oninput="onNamesChange()"> 
+          <span style="color:var(--mute)">~</span> 
+          <input type="number" id="nE" value="30" min="1" placeholder="끝" oninput="onNamesChange()">
+        </div>
+        <div style="font-size:11px; color:var(--mute); margin-top:5px;">게임 시작 시 지정된 범위의 번호가 자동 생성됩니다.</div>
+      </div>
+
+      <div class="fl" style="margin-top:10px;">게임 옵션</div>
+      <div style="display:flex; flex-direction:column; gap:8px; margin-bottom: 12px;">
+        <div style="display:flex; align-items:center; gap:10px; background:rgba(0,0,0,.3); padding:8px 10px; border:1px solid var(--bord); border-radius:6px;">
+          <span style="font-size:12px; color:var(--mute); font-weight:bold; white-space:nowrap;">배속</span>
+          <input type="range" id="gameSpeed" min="0.5" max="4" step="0.5" value="1" oninput="updateSpeedDisplay()" style="padding:0; height:6px;">
+          <span id="speedDisplay" style="font-size:12px; color:var(--acc); font-weight:bold; width:30px; text-align:right;">1.0x</span>
+        </div>
+        <!-- ★ 미리보기 & 섞기 버튼 -->
+        <button class="bsub" id="btnShowPreview" onclick="showPreview()">👁 참가자 미리보기</button>
+        <button class="bpreview" id="btnShufflePreview" onclick="shufflePreview()">🔀 공 위치 섞기</button>
+        <button class="bsub" onclick="shuffleList()">🔀 참가자 순서 무작위 섞기</button>
+      </div>
+      <button class="bmain" id="startBtn" onclick="startGame()">▶ START</button>
+      <button class="bsub" onclick="resetGame()">↺ 화면 초기화</button>
+    </div>
+  </aside>
+
+  <main class="center" id="canvasContainer">
+    <canvas id="rc"></canvas>
+    <!-- ★ 미리보기 상태 라벨 -->
+    <div id="previewLabel">👁 PREVIEW — 공 위치 섞기 가능</div>
+    <div id="cdo">
+      <div style="font-size:60px; animation:sl 1s infinite alternate;" id="cdoIcon">🚀</div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:4px;color:var(--mute); margin-top:10px;">PRESS START</div>
+      <div class="cn" id="cdN">3</div>
+    </div>
+  </main>
+
+  <aside class="rp">
+    <div class="ph">🏆 실시간 / 당첨 결과</div>
+    <div class="rl" id="rList">
+      <div class="emp">대기 중...<br>참가자를 입력하고 게임을 시작하세요.</div>
+    </div>
+    <div style="padding:15px; border-top:1px solid var(--bord); display:flex; flex-direction:column; gap:8px;">
+      <button class="bmain" id="saveBtn" style="font-size:16px; padding:12px; background:linear-gradient(135deg,#00bfa5,#00e676); display:none;" onclick="saveSheet()">💾 기록 DB에 저장</button>
+      <button class="bsub" onclick="copyRes()">📋 텍스트로 복사</button>
+    </div>
+  </aside>
+</div>
+
+<!-- 로그인 불필요 (로컬 전용) -->
+  </div>
+</div>
+
+<script>
+'use strict';
+
+const canvas = document.getElementById('rc');
+const ctx = canvas.getContext('2d');
+let W = 0, H = 0;
+
+let gameType = 'pinball'; 
+let inputMode = 'name';
+let currentEngine = null;
+let animId = null;
+let running = false;
+let globalResults = []; 
+let activeNames = [];   
+let currentUser = {userId:'teacher', userName:'선생님'};
+let frameCount = 0;
+
+// ★ 미리보기 상태 관리
+let previewMode = false;      // 현재 미리보기 상태인지 여부
+let previewMarbles = [];      // 미리보기 공 데이터 (이름, 색, x, y, r)
+let previewNames = [];        // 현재 미리보기 중인 이름 목록
+
+const MCOLS=['#ff3d5a','#00e5ff','#ffd740','#00e676','#e040fb','#ff6d00','#4fc3f7','#f9a825','#69f0ae','#ff4081'];
+
+function resizeCanvas() {
+  const container = document.getElementById('canvasContainer');
+  W = container.clientWidth;
+  H = container.clientHeight;
+  canvas.width = W;
+  canvas.height = H;
+  if(!running && currentEngine) currentEngine.draw();
+  else if(!running && previewMode) drawPreview();
+  else if(!running && !currentEngine) { ctx.fillStyle='#020306'; ctx.fillRect(0,0,W,H); }
+}
+
+function setGameType(type, element) {
+  gameType = type;
+  document.querySelectorAll('.g-mode').forEach(el => el.classList.remove('active'));
+  element.classList.add('active');
+  const icons = { 'pinball': '🚀', 'roulette': '🎡', 'ladder': '🪜' };
+  document.getElementById('cdoIcon').textContent = icons[type];
+  clearPreviewMode();
+  resetGame();
+}
+
+function setInputMode(mode, element) {
+  inputMode = mode;
+  document.querySelectorAll('.tab').forEach(el => el.classList.remove('on'));
+  element.classList.add('on');
+  document.getElementById('sName').style.display = mode === 'name' ? 'flex' : 'none';
+  document.getElementById('sNum').style.display = mode === 'num' ? 'flex' : 'none';
+  clearPreviewMode();
+}
+
+// 이름 입력 변경 시 미리보기 자동 해제
+function onNamesChange() {
+  if(previewMode) clearPreviewMode();
+}
+
+function getNames() {
+  if (inputMode === 'name') {
+    return document.getElementById('nTA').value.split('\n').map(s => s.trim()).filter(Boolean);
+  } else {
+    const s = parseInt(document.getElementById('nS').value) || 1;
+    const e = parseInt(document.getElementById('nE').value) || 30;
+    const arr = [];
+    for (let i = Math.min(s,e); i <= Math.max(s,e); i++) arr.push(String(i));
+    return arr;
+  }
+}
+
+function updateSpeedDisplay() {
+  document.getElementById('speedDisplay').textContent = parseFloat(document.getElementById('gameSpeed').value).toFixed(1) + 'x';
+}
+
+function shuffleList() {
+  if(inputMode === 'name') {
+    const names = getNames();
+    for(let i = names.length-1; i>0; i--) {
+      const j = Math.floor(Math.random()*(i+1));
+      [names[i], names[j]] = [names[j], names[i]];
+    }
+    document.getElementById('nTA').value = names.join('\n');
+  }
+  if(previewMode) showPreview(); // 순서 섞기 후 미리보기 자동 갱신
+}
+
+// ══════════════════════════════════════════════════
+// ★ [미리보기 시스템]
+// ══════════════════════════════════════════════════
+
+/**
+ * 미리보기 상태 진입
+ * - 현재 참가자 명단을 읽어 공들을 캔버스 상단에 배치·렌더링
+ * - 사다리/룰렛은 해당 레이아웃에 맞게 렌더링
+ */
+function showPreview() {
+  if(running) return;
+  const names = getNames();
+  if(names.length === 0) { alert('참가자를 먼저 입력하세요.'); return; }
+
+  previewNames = names;
+  previewMode = true;
+
+  // 초기 위치 생성 (균등 배치)
+  previewMarbles = buildPreviewMarbles(names);
+
+  // 오버레이 숨기고 미리보기 라벨 표시
+  const cdo = document.getElementById('cdo');
+  cdo.classList.add('gone');
+  setTimeout(() => { cdo.style.display = 'none'; }, 300);
+
+  document.getElementById('previewLabel').style.display = 'block';
+  document.getElementById('btnShufflePreview').style.display = 'block';
+
+  drawPreview();
+
+  // 결과 패널에 참가자 목록 표시
+  renderPreviewList(names);
+}
+
+/**
+ * 미리보기용 공 데이터 생성
+ * gameType에 따라 적절한 초기 위치 반환
+ */
+function buildPreviewMarbles(names) {
+  const total = names.length;
+  const r = Math.max(8, Math.min(18, Math.floor(W / (total * 2.5))));
+  const marbles = [];
+
+  if(gameType === 'pinball' || gameType === 'ladder') {
+    // 상단 균등 배치
+    names.forEach((name, i) => {
+      marbles.push({
+        name,
+        color: MCOLS[i % MCOLS.length],
+        r,
+        x: W * 0.05 + (i / Math.max(total - 1, 1)) * W * 0.9,
+        y: 60 + r,
+        origIdx: i  // 색상 고정용 원래 인덱스
+      });
+    });
+  } else {
+    // 룰렛: 원판 위에 이름만 표시 (원판 그리기)
+    names.forEach((name, i) => {
+      marbles.push({ name, color: MCOLS[i % MCOLS.length], r, x: 0, y: 0, origIdx: i });
+    });
+  }
+  return marbles;
+}
+
+/**
+ * 미리보기 공 위치를 무작위로 섞기
+ * 색상(이름)은 그대로, X 위치만 무작위 재배치
+ */
+function shufflePreview() {
+  if(!previewMode || previewMarbles.length === 0) return;
+  if(gameType === 'roulette') return; // 룰렛은 위치 섞기 불필요
+
+  const total = previewMarbles.length;
+  const r = previewMarbles[0].r;
+
+  // X 좌표 목록을 무작위로 섞기
+  let xPositions = previewMarbles.map(m => m.x);
+  for(let i = xPositions.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [xPositions[i], xPositions[j]] = [xPositions[j], xPositions[i]];
+  }
+  previewMarbles.forEach((m, i) => { m.x = xPositions[i]; });
+
+  drawPreview();
+
+  // 섞기 버튼 시각 피드백
+  const btn = document.getElementById('btnShufflePreview');
+  btn.textContent = '✓ 섞었어요!';
+  setTimeout(() => { btn.textContent = '🔀 공 위치 섞기'; }, 700);
+}
+
+/**
+ * 미리보기 캔버스 렌더링
+ */
+function drawPreview() {
+  ctx.fillStyle = '#04060e';
+  ctx.fillRect(0, 0, W, H);
+
+  if(gameType === 'pinball') {
+    drawPinballPreview();
+  } else if(gameType === 'ladder') {
+    drawLadderPreview();
+  } else if(gameType === 'roulette') {
+    drawRoulettePreview();
+  }
+}
+
+function drawPinballPreview() {
+  // 격자 배경
+  ctx.strokeStyle = 'rgba(0,229,255,0.06)'; ctx.lineWidth = 1;
+  for(let y = 100; y < H; y += 80) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+
+  // "출발선" 라인
+  const lineY = 90 + (previewMarbles[0]?.r || 14) + 10;
+  ctx.strokeStyle = 'rgba(0,229,255,0.3)'; ctx.lineWidth = 2;
+  ctx.setLineDash([8, 6]);
+  ctx.beginPath(); ctx.moveTo(0, lineY); ctx.lineTo(W, lineY); ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = 'rgba(0,229,255,0.5)'; ctx.font = '11px Bebas Neue'; ctx.textAlign = 'left';
+  ctx.fillText('START LINE', 8, lineY - 5);
+
+  // 공 그리기
+  previewMarbles.forEach((m) => {
+    // 글로우
+    ctx.shadowColor = m.color; ctx.shadowBlur = 18;
+    ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+    ctx.fillStyle = m.color; ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+
+    // 공 안 첫 글자
+    ctx.fillStyle = '#000';
+    ctx.font = `bold ${m.r * 0.9}px sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(m.name.substring(0, 1), m.x, m.y + 1);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(m.name.substring(0, 1), m.x, m.y);
+
+    // 이름표 (공 아래)
+    ctx.font = 'bold 12px Noto Sans KR';
+    const tw = ctx.measureText(m.name).width;
+    const bw = tw + 12, bh = 20;
+    const bx = m.x - bw / 2, by = m.y + m.r + 6;
+
+    ctx.fillStyle = 'rgba(0,0,0,0.75)';
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 4);
+    else ctx.rect(bx, by, bw, bh);
+    ctx.fill();
+
+    ctx.strokeStyle = m.color; ctx.lineWidth = 1; ctx.stroke();
+
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(m.name, m.x, by + bh / 2);
+  });
+
+  // 안내 문구
+  ctx.fillStyle = 'rgba(255,255,255,0.15)';
+  ctx.font = '14px Noto Sans KR'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.fillText('▲ 공 위치를 확인하고 섞은 뒤 START를 누르세요', W / 2, H - 36);
+}
+
+function drawLadderPreview() {
+  const lines = previewMarbles.length;
+  const padX = W * 0.1, padY = H * 0.15;
+  const gapX = (W - padX * 2) / Math.max(1, lines - 1);
+
+  ctx.strokeStyle = '#1a2840'; ctx.lineWidth = 4;
+  for(let i = 0; i < lines; i++) {
+    const x = padX + i * gapX;
+    ctx.beginPath(); ctx.moveTo(x, padY); ctx.lineTo(x, H - padY * 0.8); ctx.stroke();
+  }
+
+  previewMarbles.forEach((m, i) => {
+    const laneIdx = previewMarbles.findIndex(pm => pm.x === m.x);
+    const x = m.x; // x에 레인 위치가 저장돼 있음
+    const y = padY - 10;
+
+    ctx.shadowColor = m.color; ctx.shadowBlur = 15;
+    ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2);
+    ctx.fillStyle = m.color; ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px Noto Sans KR';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(m.name, x, y);
+  });
+
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.font = '13px Noto Sans KR'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.fillText('▲ 사다리 시작 위치 — 섞기 버튼으로 변경하세요', W / 2, H - 36);
+}
+
+function drawRoulettePreview() {
+  const names = previewMarbles.map(m => m.name);
+  const cx = W / 2, cy = H / 2;
+  const radius = Math.min(W, H) * 0.38;
+  const sliceAngle = (Math.PI * 2) / names.length;
+
+  names.forEach((name, i) => {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, radius, i * sliceAngle - Math.PI / 2, (i + 1) * sliceAngle - Math.PI / 2);
+    ctx.fillStyle = MCOLS[i % MCOLS.length]; ctx.fill();
+    ctx.strokeStyle = '#1a2840'; ctx.lineWidth = 3; ctx.stroke();
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(i * sliceAngle + sliceAngle / 2 - Math.PI / 2);
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 16px sans-serif';
+    ctx.fillText(name, radius - 18, 0);
+    ctx.restore();
+  });
+
+  // 중앙 점
+  ctx.beginPath(); ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+  ctx.fillStyle = '#1a2840'; ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+
+  // 포인터
+  ctx.save();
+  ctx.translate(cx, cy - radius - 10);
+  ctx.beginPath(); ctx.moveTo(-14, -14); ctx.lineTo(14, -14); ctx.lineTo(0, 18);
+  ctx.fillStyle = '#ffd740'; ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = 'rgba(255,255,255,0.15)';
+  ctx.font = '13px Noto Sans KR'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.fillText('▲ 룰렛 미리보기 — START를 눌러 돌리세요', W / 2, H - 36);
+}
+
+/**
+ * 결과 패널에 참가자 목록 렌더링 (미리보기 전용)
+ */
+function renderPreviewList(names) {
+  const list = document.getElementById('rList');
+  list.innerHTML = `
+    <div style="font-size:11px; color:var(--acc); font-weight:700; margin-bottom:8px; letter-spacing:1px;">참가자 ${names.length}명</div>
+    ${names.map((n, i) => `
+      <div class="rc2" style="animation-delay:${i*20}ms; border-left:3px solid ${MCOLS[i%MCOLS.length]}; opacity:1; transform:none;">
+        <div class="rb" style="background:${MCOLS[i%MCOLS.length]}20; border-color:${MCOLS[i%MCOLS.length]}; color:${MCOLS[i%MCOLS.length]};">${i+1}</div>
+        <div style="flex:1; font-weight:700; color:${MCOLS[i%MCOLS.length]}">${n}</div>
+      </div>
+    `).join('')}
+  `;
+}
+
+/**
+ * 미리보기 모드 해제 (UI 정리)
+ */
+function clearPreviewMode() {
+  previewMode = false;
+  previewMarbles = [];
+  previewNames = [];
+  document.getElementById('previewLabel').style.display = 'none';
+  document.getElementById('btnShufflePreview').style.display = 'none';
+}
+
+// ══════════════════════════════════════════════════
+// ★ [파티클 시스템]
+// ══════════════════════════════════════════════════
+let particles = [];
+function addConfetti(cx, cy) {
+  for(let i=0; i<80; i++) {
+    particles.push({
+      x: cx, y: cy,
+      vx: (Math.random()-0.5)*18, vy: (Math.random()-0.5)*18 - 5,
+      r: Math.random()*5 + 2,
+      color: MCOLS[Math.floor(Math.random()*MCOLS.length)],
+      life: 1, decay: Math.random()*0.02 + 0.015, type: 'confetti'
+    });
+  }
+}
+
+function spawnHitParticles(x, y, color) {
+  for(let i=0; i<6; i++) {
+    particles.push({
+      x, y,
+      vx: (Math.random()-0.5)*12, vy: (Math.random()-0.5)*12,
+      r: Math.random()*3 + 1,
+      color, life: 1, decay: 0.05, type: 'spark'
+    });
+  }
+}
+
+function updateDrawParticles() {
+  particles.forEach((p, index) => {
+    if(p.type === 'confetti') p.vy += 0.3;
+    else p.vy += 0.1;
+    p.x += p.vx; p.y += p.vy;
+    p.life -= p.decay;
+    if(p.life <= 0) particles.splice(index, 1);
+    else {
+      ctx.globalAlpha = p.life;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      ctx.fillStyle = p.color;
+      if(p.type === 'spark') { ctx.shadowColor = p.color; ctx.shadowBlur = 10; }
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.globalAlpha = 1;
+    }
+  });
+}
+
+// ══════════════════════════════════════════════════
+// 실시간 순위 렌더링
+// ══════════════════════════════════════════════════
+function renderRealtimeRankings(marblesList) {
+  if(frameCount % 5 !== 0) return;
+  let sorted = [...marblesList].sort((a, b) => {
+    if(a.done && b.done) return a.rank - b.rank;
+    if(a.done) return -1; if(b.done) return 1;
+    return b.y - a.y;
+  });
+  const list = document.getElementById('rList');
+  list.innerHTML = sorted.map((m, i) => {
+    const rank = m.done ? m.rank : (i + 1);
+    const rc = rank===1?'r1':rank===2?'r2':rank===3?'r3':'';
+    const med = rank===1?'🥇':rank===2?'🥈':rank===3?'🥉':rank;
+    const badge = m.done ? '' : '<span class="realtime-badge">주행중</span>';
+    return `<div class="rc2 ${rc}" style="opacity:${m.done?1:0.7}; border-left:3px solid ${m.color}; padding:8px;">
+      <div class="rb">${med}</div>
+      <div style="flex:1;font-weight:bold;color:${m.color}">${m.name}${badge}</div>
+      <div style="font-size:11px;color:var(--mute)">${rank}위</div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════
+// 엔진 1. 핀볼 레이싱
+// ══════════════════════════════════════════════════
+class PinballEngine {
+  constructor(names, initialXMap) {
+    this.marbles = [];
+    this.obstacles = [];
+    this.cameraY = 0;
+    this.trackHeight = Math.max(H * 3, 3000);
+    this.doneCount = 0;
+    this.finished = false;
+
+    if(W === 0 || H === 0) resizeCanvas();
+
+    let curY = 300;
+    while(curY < this.trackHeight - 400) {
+      const rowType = Math.random();
+      if(rowType < 0.35) {
+        for(let i=0; i<3; i++) {
+          let cols = 8, gap = W/cols;
+          let startX = (i%2===0) ? gap/2 : gap;
+          for(let x=startX; x<W; x+=gap) this.obstacles.push({type:'peg',x,y:curY+i*80,r:14});
+        }
+        curY += 280;
+      } else if(rowType < 0.7) {
+        this.obstacles.push({type:'slingshot',x:-20,y:curY,r:90});
+        this.obstacles.push({type:'slingshot',x:W+20,y:curY,r:90});
+        this.obstacles.push({type:'bumper',x:W*0.35,y:curY+60,r:35,flash:0});
+        this.obstacles.push({type:'bumper',x:W*0.65,y:curY+60,r:35,flash:0});
+        this.obstacles.push({type:'peg',x:W*0.5,y:curY-20,r:18});
+        curY += 250;
+      } else {
+        this.obstacles.push({type:'boost',x:W*0.5,y:curY+50,r:45,flash:0});
+        this.obstacles.push({type:'bumper',x:W*0.2,y:curY,r:30,flash:0});
+        this.obstacles.push({type:'bumper',x:W*0.8,y:curY,r:30,flash:0});
+        this.obstacles.push({type:'peg',x:W*0.35,y:curY+100,r:18});
+        this.obstacles.push({type:'peg',x:W*0.65,y:curY+100,r:18});
+        curY += 250;
+      }
+    }
+
+    const total = names.length;
+    const r = Math.max(8, Math.min(18, Math.floor(W/(total*2.5))));
+    names.forEach((name, i) => {
+      // ★ 미리보기에서 섞인 X 위치 사용 (있으면)
+      const startX = (initialXMap && initialXMap[name] !== undefined)
+        ? initialXMap[name]
+        : W*0.05 + (i/Math.max(total-1,1))*W*0.9;
+
+      this.marbles.push({
+        name, color: MCOLS[i % MCOLS.length], r,
+        x: startX,
+        y: Math.random() * -150 - 50,
+        vx: (Math.random()-0.5)*6, vy: Math.random()*2,
+        done: false, rank: 0, trail: []
+      });
+    });
+  }
+
+  update() {
+    let allDone = true, leadY = 0;
+    const speedMul = parseFloat(document.getElementById('gameSpeed').value) || 1;
+
+    this.marbles.forEach(m => {
+      if(m.done) return;
+      allDone = false;
+
+      for(let s=0; s<Math.ceil(speedMul); s++) {
+        const frac = (s === Math.floor(speedMul)) ? (speedMul % 1 || 1) : 1;
+        m.vx += (Math.random()-0.5)*0.8*frac;
+        m.vy += 0.35*frac;
+        m.vx *= 0.98; m.vy *= 0.99;
+        const maxSpd = 20;
+        const spd = Math.hypot(m.vx, m.vy);
+        if(spd > maxSpd) { m.vx=(m.vx/spd)*maxSpd; m.vy=(m.vy/spd)*maxSpd; }
+        m.x += m.vx*frac; m.y += m.vy*frac;
+      }
+
+      if(m.y > leadY) leadY = m.y;
+      if(m.x < m.r) { m.x=m.r; m.vx=Math.abs(m.vx)*0.8+2; spawnHitParticles(m.x,m.y,m.color); }
+      if(m.x > W-m.r) { m.x=W-m.r; m.vx=-Math.abs(m.vx)*0.8-2; spawnHitParticles(m.x,m.y,m.color); }
+
+      this.obstacles.forEach(ob => {
+        if(Math.abs(m.y-ob.y)>150) return;
+        const dx=m.x-ob.x, dy=m.y-ob.y, distSq=dx*dx+dy*dy, minDist=m.r+ob.r;
+        if(distSq < minDist*minDist) {
+          const dist=Math.sqrt(distSq), nx=dx/dist, ny=dy/dist;
+          m.x += nx*(minDist-dist+1);
+          const dot=m.vx*nx+m.vy*ny;
+          if(dot<0) {
+            let rest = ob.type==='slingshot'?2.5:ob.type==='peg'?1.0:1.5;
+            if(ob.type==='boost') { m.vx+=nx*10; m.vy+=ny*10+5; ob.flash=20; spawnHitParticles(m.x,m.y,'#fff'); }
+            else { m.vx-=(1+rest)*dot*nx; m.vy-=(1+rest)*dot*ny; if(ob.type!=='peg') spawnHitParticles(m.x,m.y,m.color); }
+          }
+        }
+      });
+
+      this.marbles.forEach(m2 => {
+        if(m===m2||m2.done) return;
+        const dx=m2.x-m.x, dy=m2.y-m.y, distSq=dx*dx+dy*dy, minDist=m.r+m2.r;
+        if(distSq<minDist*minDist && distSq>0) {
+          const dist=Math.sqrt(distSq), nx=dx/dist, ny=dy/dist, overlap=minDist-dist;
+          m.x-=nx*overlap*0.5; m.y-=ny*overlap*0.5;
+          m2.x+=nx*overlap*0.5; m2.y+=ny*overlap*0.5;
+          const kx=m.vx-m2.vx, ky=m.vy-m2.vy, p=nx*kx+ny*ky;
+          if(p<0) { const rest=0.8; m.vx-=p*nx*rest; m.vy-=p*ny*rest; m2.vx+=p*nx*rest; m2.vy+=p*ny*rest; if(Math.abs(p)>5) spawnHitParticles(m.x+dx/2,m.y+dy/2,'#fff'); }
+        }
+      });
+
+      m.trail.push({x:m.x,y:m.y});
+      if(m.trail.length>10) m.trail.shift();
+
+      if(m.y > this.trackHeight-50) {
+        m.y=this.trackHeight-50; m.done=true; this.doneCount++; m.rank=this.doneCount;
+        addConfetti(m.x, m.y-this.cameraY);
+        pushResult(m.name, m.rank, m.color);
+      }
+    });
+
+    if(leadY>0 && !isNaN(leadY)) {
+      let targetCamY = leadY - H*0.75;
+      targetCamY = Math.max(0, Math.min(targetCamY, this.trackHeight-H));
+      if(!isNaN(targetCamY)) this.cameraY += (targetCamY-this.cameraY)*0.12;
+    }
+
+    if(allDone && particles.length===0) this.finished=true;
+  }
+
+  draw() {
+    ctx.fillStyle='#040812'; ctx.fillRect(0,0,W,H);
+    ctx.save(); ctx.translate(0,-this.cameraY);
+
+    ctx.strokeStyle='rgba(0,229,255,0.08)'; ctx.lineWidth=1;
+    for(let y=Math.floor(this.cameraY/100)*100; y<this.cameraY+H; y+=100) {
+      ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke();
+    }
+
+    this.obstacles.forEach(ob => {
+      if(ob.y<this.cameraY-150||ob.y>this.cameraY+H+150) return;
+      if(ob.type==='peg') {
+        ctx.beginPath(); ctx.arc(ob.x,ob.y,ob.r,0,Math.PI*2);
+        ctx.fillStyle='#b0bec5'; ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=1; ctx.stroke();
+      } else if(ob.type==='slingshot') {
+        ctx.beginPath(); ctx.arc(ob.x,ob.y,ob.r,0,Math.PI*2);
+        ctx.fillStyle='rgba(255,215,64,0.2)'; ctx.fill(); ctx.strokeStyle='#ffd740'; ctx.lineWidth=3; ctx.stroke();
+      } else {
+        if(ob.flash>0) { ob.flash-=0.5; ctx.beginPath(); ctx.arc(ob.x,ob.y,ob.r+ob.flash,0,Math.PI*2); ctx.fillStyle=`rgba(0,229,255,${ob.flash/20})`; ctx.fill(); }
+        ctx.beginPath(); ctx.arc(ob.x,ob.y,ob.r,0,Math.PI*2);
+        ctx.fillStyle='#00e5ff'; ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke();
+        ctx.fillStyle='#000'; ctx.font='bold 20px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText('⚡',ob.x,ob.y+2);
+      }
+    });
+
+    ctx.fillStyle='rgba(0,229,255,0.2)'; ctx.fillRect(0,this.trackHeight-70,W,70);
+    ctx.strokeStyle='#00e5ff'; ctx.lineWidth=4;
+    ctx.beginPath(); ctx.moveTo(0,this.trackHeight-70); ctx.lineTo(W,this.trackHeight-70); ctx.stroke();
+    ctx.fillStyle='#00e5ff'; ctx.font='28px Bebas Neue'; ctx.textAlign='center';
+    ctx.fillText('🏁 FINISH LINE 🏁',W/2,this.trackHeight-30);
+
+    this.marbles.forEach(m => {
+      if(m.done && m.y<this.cameraY) return;
+      m.trail.forEach((pt,i) => {
+        ctx.globalAlpha=i/m.trail.length*0.5;
+        ctx.beginPath(); ctx.arc(pt.x,pt.y,m.r*(0.4+(i/m.trail.length)*0.4),0,Math.PI*2);
+        ctx.fillStyle=m.color; ctx.fill();
+      });
+      ctx.globalAlpha=1;
+      ctx.shadowColor=m.color; ctx.shadowBlur=15;
+      ctx.beginPath(); ctx.arc(m.x,m.y,m.r,0,Math.PI*2);
+      ctx.fillStyle=m.color; ctx.fill();
+      ctx.shadowBlur=0; ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke();
+      const dn=m.name.substring(0,1);
+      ctx.fillStyle='#000'; ctx.font=`bold ${m.r*0.9}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(dn,m.x,m.y+1); ctx.fillStyle='#fff'; ctx.fillText(dn,m.x,m.y);
+      if(!m.done) {
+        ctx.font='bold 12px Noto Sans KR';
+        const tw=ctx.measureText(m.name).width, bw=tw+12, bh=20;
+        const bx=m.x-bw/2, by=m.y-m.r-28;
+        ctx.fillStyle='rgba(0,0,0,0.7)';
+        ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(bx,by,bw,bh,5); else ctx.rect(bx,by,bw,bh); ctx.fill();
+        ctx.strokeStyle=m.color; ctx.lineWidth=1; ctx.stroke();
+        ctx.fillStyle='#fff'; ctx.fillText(m.name,m.x,by+bh/2);
+      }
+    });
+
+    ctx.restore();
+    updateDrawParticles();
+  }
+}
+
+// ══════════════════════════════════════════════════
+// 엔진 2. 회전 룰렛
+// ══════════════════════════════════════════════════
+class RouletteEngine {
+  constructor(names) {
+    this.names=names; this.angle=0;
+    this.velocity=Math.random()*0.15+0.35; this.friction=0.993;
+    this.finished=false; this.cx=W/2; this.cy=H/2+20;
+    this.radius=Math.min(W,H)*0.38; this.winIdx=-1; this.pinAngle=0; this.lastSector=-1;
+  }
+  update() {
+    if(this.finished) { updateDrawParticles(); return; }
+    this.angle += this.velocity; this.velocity *= this.friction;
+    const sliceAngle=(Math.PI*2)/this.names.length;
+    let norm=(this.angle+Math.PI/2)%(Math.PI*2);
+    let cur=this.names.length-1-Math.floor(norm/sliceAngle);
+    if(cur<0) cur+=this.names.length;
+    if(cur!==this.lastSector) { this.pinAngle=-Math.PI/3; this.lastSector=cur; }
+    this.pinAngle*=0.85;
+    if(this.velocity<0.001) {
+      this.velocity=0; this.winIdx=cur;
+      addConfetti(this.cx,this.cy);
+      pushResult(this.names[this.winIdx],globalResults.length+1,MCOLS[this.winIdx%MCOLS.length]);
+      activeNames=activeNames.filter(n=>n!==this.names[this.winIdx]);
+      setTimeout(()=>{this.finished=true;},2000);
+    }
+  }
+  draw() {
+    ctx.fillStyle='#020306'; ctx.fillRect(0,0,W,H);
+    if(!this.names.length) return;
+    ctx.save(); ctx.translate(this.cx,this.cy); ctx.rotate(this.angle);
+    const sliceAngle=(Math.PI*2)/this.names.length;
+    for(let i=0;i<this.names.length;i++) {
+      ctx.beginPath(); ctx.moveTo(0,0); ctx.arc(0,0,this.radius,i*sliceAngle,(i+1)*sliceAngle);
+      if(this.velocity===0&&i===this.winIdx) { ctx.fillStyle='#fff'; ctx.shadowColor='#fff'; ctx.shadowBlur=20; }
+      else { ctx.fillStyle=MCOLS[i%MCOLS.length]; ctx.shadowBlur=0; }
+      ctx.fill(); ctx.strokeStyle='#1a2840'; ctx.lineWidth=3; ctx.stroke();
+      ctx.save(); ctx.rotate(i*sliceAngle+sliceAngle/2);
+      ctx.textAlign='right'; ctx.textBaseline='middle';
+      ctx.fillStyle=(this.velocity===0&&i===this.winIdx)?'#000':'#fff';
+      ctx.font='bold 20px sans-serif'; ctx.fillText(this.names[i],this.radius-20,0); ctx.restore();
+    }
+    ctx.beginPath(); ctx.arc(0,0,15,0,Math.PI*2);
+    ctx.fillStyle='#1a2840'; ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke();
+    ctx.restore();
+    ctx.save(); ctx.translate(this.cx,this.cy-this.radius-10); ctx.rotate(this.pinAngle);
+    ctx.beginPath(); ctx.moveTo(-15,-15); ctx.lineTo(15,-15); ctx.lineTo(0,20);
+    ctx.fillStyle='#ffd740'; ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke();
+    ctx.restore();
+    updateDrawParticles();
+  }
+}
+
+// ══════════════════════════════════════════════════
+// 엔진 3. 사다리 타기
+// ══════════════════════════════════════════════════
+class LadderEngine {
+  constructor(names) {
+    this.names=names; this.lines=names.length; this.bridges=[];
+    this.finished=false; this.doneCount=0;
+    this.padX=W*0.1; this.padY=H*0.15;
+    this.gapX=(W-this.padX*2)/Math.max(1,this.lines-1);
+    this.lineH=H-this.padY*2;
+    for(let y=0.1;y<0.9;y+=0.08) {
+      for(let i=0;i<this.lines-1;i++) {
+        if(Math.random()>0.6) this.bridges.push({col:i,yRatio:y+(Math.random()*0.04)});
+      }
+    }
+    this.bridges.sort((a,b)=>a.yRatio-b.yRatio);
+    this.paths=[]; this.marbles=[];
+    for(let i=0;i<this.lines;i++) {
+      let curCol=i;
+      let pts=[{x:this.padX+curCol*this.gapX,y:this.padY}];
+      this.bridges.forEach(b=>{
+        const by=this.padY+b.yRatio*this.lineH;
+        if(b.col===curCol) { pts.push({x:this.padX+curCol*this.gapX,y:by}); curCol++; pts.push({x:this.padX+curCol*this.gapX,y:by}); }
+        else if(b.col===curCol-1) { pts.push({x:this.padX+curCol*this.gapX,y:by}); curCol--; pts.push({x:this.padX+curCol*this.gapX,y:by}); }
+      });
+      pts.push({x:this.padX+curCol*this.gapX,y:this.padY+this.lineH});
+      this.paths.push({name:names[i],pts,endCol:curCol,color:MCOLS[i%MCOLS.length]});
+      this.marbles.push({name:names[i],color:MCOLS[i%MCOLS.length],pathIdx:i,currentSeg:0,t:0,x:pts[0].x,y:pts[0].y,done:false,endCol:curCol});
+    }
+  }
+  update() {
+    let allDone=true; const speed=7;
+    this.marbles.forEach(m=>{
+      if(m.done) return; allDone=false;
+      const p1=this.paths[m.pathIdx].pts[m.currentSeg];
+      const p2=this.paths[m.pathIdx].pts[m.currentSeg+1];
+      const dist=Math.hypot(p2.x-p1.x,p2.y-p1.y);
+      m.t+=speed/dist;
+      if(m.t>=1) {
+        m.currentSeg++; m.t=0; m.x=p2.x; m.y=p2.y;
+        if(m.currentSeg>=this.paths[m.pathIdx].pts.length-1) { m.done=true; this.doneCount++; m.rank=this.doneCount; addConfetti(m.x,m.y); }
+      } else { m.x=p1.x+(p2.x-p1.x)*m.t; m.y=p1.y+(p2.y-p1.y)*m.t; }
+    });
+    if(allDone&&!this.finished) {
+      if(particles.length===0) {
+        this.finished=true;
+        let arr=[]; this.marbles.forEach(m=>arr.push({name:m.name,rank:m.endCol+1,color:m.color}));
+        arr.sort((a,b)=>a.rank-b.rank); arr.forEach(r=>pushResult(r.name,r.rank,r.color));
+      }
+    }
+  }
+  draw() {
+    ctx.fillStyle='#05080f'; ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle='#1a2840'; ctx.lineWidth=4;
+    for(let i=0;i<this.lines;i++) {
+      const x=this.padX+i*this.gapX;
+      ctx.beginPath(); ctx.moveTo(x,this.padY); ctx.lineTo(x,this.padY+this.lineH); ctx.stroke();
+      ctx.fillStyle='#fff'; ctx.font='bold 14px sans-serif'; ctx.textAlign='center';
+      ctx.fillText(this.names[i],x,this.padY-20);
+      ctx.fillStyle='#ffd740'; ctx.font='bold 16px Bebas Neue';
+      ctx.fillText((i+1)+'등',x,this.padY+this.lineH+25);
+    }
+    this.bridges.forEach(b=>{
+      const x=this.padX+b.col*this.gapX, y=this.padY+b.yRatio*this.lineH;
+      ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+this.gapX,y); ctx.stroke();
+    });
+    this.marbles.forEach(m=>{
+      const pts=this.paths[m.pathIdx].pts;
+      ctx.shadowColor=m.color; ctx.shadowBlur=10;
+      ctx.strokeStyle=m.color; ctx.lineWidth=4;
+      ctx.beginPath(); ctx.moveTo(pts[0].x,pts[0].y);
+      for(let i=1;i<=m.currentSeg;i++) ctx.lineTo(pts[i].x,pts[i].y);
+      ctx.lineTo(m.x,m.y); ctx.stroke();
+      ctx.shadowBlur=15;
+      ctx.beginPath(); ctx.arc(m.x,m.y,12,0,Math.PI*2);
+      ctx.fillStyle=m.color; ctx.fill(); ctx.shadowBlur=0;
+      ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke();
+      if(!m.done) { ctx.fillStyle='#fff'; ctx.font='10px sans-serif'; ctx.textAlign='center'; ctx.fillText(m.name,m.x,m.y-18); }
+    });
+    updateDrawParticles();
+  }
+}
+
+// ══════════════════════════════════════════════════
+// 게임 메인 컨트롤러
+// ══════════════════════════════════════════════════
+function startGame() {
+  if(activeNames.length === 0) activeNames = getNames();
+  if(activeNames.length === 0) return alert('참가자를 입력하거나 번호 범위를 지정해주세요!');
+
+  if(gameType !== 'roulette') {
+    globalResults = [];
+    activeNames = getNames();
+  }
+
+  document.getElementById('startBtn').disabled = true;
+
+  const cdo = document.getElementById('cdo');
+  cdo.style.display = 'flex';
+  void cdo.offsetWidth;
+  cdo.classList.remove('gone');
+  document.getElementById('previewLabel').style.display = 'none';
+
+  cdo.querySelector('div:nth-child(2)').style.display = 'none';
+  const cdN = document.getElementById('cdN');
+  cdN.style.display = 'block';
+
+  let cnt = 3; cdN.textContent = cnt;
+  const iv = setInterval(() => {
+    cnt--;
+    if(cnt > 0) cdN.textContent = cnt;
+    else {
+      clearInterval(iv); cdN.textContent = 'GO!';
+      setTimeout(() => {
+        cdo.classList.add('gone');
+        setTimeout(() => { cdo.style.display = 'none'; }, 300);
+        launchEngine();
+      }, 500);
+    }
+  }, 800);
+}
+
+function launchEngine() {
+  resizeCanvas();
+  running = true;
+  particles = [];
+  frameCount = 0;
+  document.getElementById('saveBtn').style.display = 'none';
+  document.getElementById('btnShufflePreview').style.display = 'none';
+
+  // ★ 미리보기에서 섞인 X 좌표 맵 전달 (핀볼 한정)
+  let initialXMap = null;
+  if(previewMode && gameType === 'pinball' && previewMarbles.length > 0) {
+    initialXMap = {};
+    previewMarbles.forEach(m => { initialXMap[m.name] = m.x; });
+  }
+  clearPreviewMode();
+
+  if(gameType === 'pinball') currentEngine = new PinballEngine(activeNames, initialXMap);
+  else if(gameType === 'roulette') currentEngine = new RouletteEngine(activeNames);
+  else if(gameType === 'ladder') currentEngine = new LadderEngine(activeNames);
+
+  function loop() {
+    if(!running) return;
+    frameCount++;
+    currentEngine.update();
+    currentEngine.draw();
+    if((gameType === 'pinball' || gameType === 'ladder') && !currentEngine.finished) {
+      renderRealtimeRankings(currentEngine.marbles);
+    }
+    if(currentEngine.finished) {
+      running = false;
+      document.getElementById('saveBtn').style.display = 'block';
+      if(gameType !== 'roulette') renderResults();
+      if(gameType === 'roulette' && activeNames.length > 0) {
+        document.getElementById('startBtn').disabled = false;
+        document.getElementById('startBtn').textContent = '▶ 다음 사람 뽑기';
+      } else {
+        document.getElementById('startBtn').disabled = false;
+        document.getElementById('startBtn').textContent = '▶ 다시 시작';
+        activeNames = [];
+      }
+      return;
+    }
+    animId = requestAnimationFrame(loop);
+  }
+  loop();
+}
+
+function pushResult(name, rank, color) {
+  if(gameType === 'roulette' || globalResults.length < rank) globalResults.push({name,rank,color});
+  if(gameType === 'roulette') renderResults();
+}
+
+function renderResults() {
+  const list = document.getElementById('rList');
+  if(!globalResults.length) { list.innerHTML='<div class="emp">결과가 없습니다.</div>'; return; }
+  const sorted = [...globalResults].sort((a,b)=>a.rank-b.rank);
+  list.innerHTML = sorted.map((r,i) => {
+    const rc=r.rank===1?'r1':r.rank===2?'r2':r.rank===3?'r3':'';
+    const med=r.rank===1?'🥇':r.rank===2?'🥈':r.rank===3?'🥉':r.rank;
+    return `<div class="rc2 ${rc}" style="animation-delay:${(i%10)*30}ms; border-left:3px solid ${r.color};">
+      <div class="rb">${med}</div>
+      <div style="flex:1;font-weight:bold;color:${r.color}">${r.name}</div>
+      <div style="font-size:11px;color:var(--mute)">${r.rank}위</div>
+    </div>`;
+  }).join('');
+}
+
+function resetGame() {
+  if(animId) cancelAnimationFrame(animId);
+  running = false; currentEngine = null; globalResults = [];
+  activeNames = []; particles = [];
+  clearPreviewMode();
+  ctx.clearRect(0,0,W,H);
+  document.getElementById('startBtn').disabled = false;
+  document.getElementById('startBtn').textContent = '▶ START';
+  document.getElementById('saveBtn').style.display = 'none';
+  document.getElementById('rList').innerHTML = '<div class="emp">대기 중...</div>';
+  const cdo = document.getElementById('cdo');
+  cdo.style.display = 'flex'; void cdo.offsetWidth; cdo.classList.remove('gone');
+  document.getElementById('cdN').style.display = 'none';
+  cdo.querySelector('div:nth-child(2)').style.display = 'block';
+}
+
+function copyRes() {
+  if(!globalResults.length) return alert('결과가 없습니다.');
+  const txt = globalResults.map(r=>`${r.rank}위: ${r.name}`).join('\n');
+  navigator.clipboard.writeText(txt).then(()=>alert('클립보드에 복사되었습니다!'));
+}
+
+// ══════════════════════════════════════════════════
+// 인증 및 저장 시스템
+// ══════════════════════════════════════════════════
+function openModal(type) {
+  document.getElementById('authModal').style.display='flex';
+  document.getElementById('fLogin').style.display=type==='login'?'flex':'none';
+  document.getElementById('fSignup').style.display=type==='signup'?'flex':'none';
+  document.getElementById('fFind').style.display=type==='find'?'flex':'none';
+  document.getElementById('fLoadList').style.display=type==='loadList'?'flex':'none';
+  if(type==='login') document.getElementById('mTitle').textContent='LOGIN';
+  else if(type==='signup') document.getElementById('mTitle').textContent='SIGN UP';
+  else if(type==='find') document.getElementById('mTitle').textContent='FIND PASSWORD';
+  else if(type==='loadList') { document.getElementById('mTitle').textContent='저장된 명단 불러오기'; fetchSavedLists(); }
+}
+function closeModal() { document.getElementById('authModal').style.display='none'; }
+
+function updateAuthUI() {
+  if(currentUser) {
+    document.getElementById('authInfo').textContent=`${currentUser.userName}님`;
+    document.getElementById('authInfo').style.display='inline';
+    document.getElementById('btnLogin').style.display='none';
+    document.getElementById('btnSignup').style.display='none';
+    document.getElementById('btnLogout').style.display='flex';
+    document.getElementById('listControls').style.display='flex';
+  } else {
+    document.getElementById('authInfo').style.display='none';
+    document.getElementById('btnLogin').style.display='flex';
+    document.getElementById('btnSignup').style.display='flex';
+    document.getElementById('btnLogout').style.display='none';
+    document.getElementById('listControls').style.display='none';
+  }
+}
+
+function doSignup() {
+  const id=document.getElementById('sId').value, pw=document.getElementById('sPw').value, nm=document.getElementById('sNameInput').value;
+  if(!id||!pw||!nm) return alert('모든 필드를 입력하세요.');
+  google.script.run.withSuccessHandler(r=>{alert(r.message);if(r.success)openModal('login');}).registerUser(id,pw,nm);
+}
+function doLogin() {
+  const id=document.getElementById('lId').value, pw=document.getElementById('lPw').value;
+  if(!id||!pw) return alert('아이디와 비밀번호를 입력하세요.');
+  google.script.run.withSuccessHandler(r=>{
+    if(r.success){currentUser={userId:r.userId,userName:r.userName};updateAuthUI();closeModal();}
+    else alert(r.message);
+  }).loginUser(id,pw);
+}
+function doFind() {
+  const id=document.getElementById('fId').value;
+  if(!id) return alert('아이디를 입력하세요.');
+  google.script.run.withSuccessHandler(r=>alert(r.message)).findPassword(id);
+}
+function logout() { currentUser=null; updateAuthUI(); alert('로그아웃 되었습니다.'); }
+
+function saveCurrentList() {
+  // 로컬 모드: 로그인 검사 건너뜀
+  const content=document.getElementById('nTA').value.trim();
+  if(!content) return alert('저장할 명단이 없습니다.');
+  google.script.run.withSuccessHandler(r=>alert(r.message)).saveInputList(currentUser.userId,content);
+}
+
+function fetchSavedLists() {
+  const container=document.getElementById('savedListContainer');
+  container.innerHTML='<div class="emp" style="color:#fff;">로딩 중...</div>';
+  google.script.run.withSuccessHandler(r=>{
+    if(r.success&&r.data.length>0) {
+      container.innerHTML=r.data.map(item=>`
+        <div class="list-item" onclick="applyList('${item.content.replace(/\n/g,'\\n')}')">
+          <div class="list-date">${item.date}</div>
+          <div class="list-preview">${item.content}</div>
+        </div>
+      `).join('');
+    } else { container.innerHTML='<div class="emp" style="color:#fff;">저장된 명단이 없습니다.</div>'; }
+  }).getSavedLists(currentUser.userId);
+}
+
+function applyList(content) {
+  document.getElementById('nTA').value=content.replace(/\\n/g,'\n');
+  closeModal();
+}
+
+function saveSheet() {
+  if(!globalResults.length) return;
+  const payload={results:globalResults,gameType,memberId:currentUser?currentUser.userId:null,memberName:currentUser?currentUser.userName:null};
+  const btn=document.getElementById('saveBtn');
+  btn.textContent='저장 중...'; btn.disabled=true;
+  google.script.run.withSuccessHandler(r=>{
+    alert(r.message); btn.textContent='💾 기록 DB에 저장 완료';
+  }).withFailureHandler(e=>{
+    alert('에러: '+e); btn.textContent='💾 기록 DB에 저장'; btn.disabled=false;
+  }).saveResult(payload);
+}
+
+window.addEventListener('load',()=>{resizeCanvas();ctx.fillStyle='#020306';ctx.fillRect(0,0,W,H);});
+window.addEventListener('resize',resizeCanvas);
+</script>
+</body>
+</html>
