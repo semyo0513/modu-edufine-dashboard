@@ -15,8 +15,8 @@ LEGACY_CONFIG_FILE = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "n
 
 DEFAULT_CONFIG: Dict[str, Any] = {
     # 학교 및 나이스 정보
-    "school_name": "삼현여자중학교",
-    "school_code": "9051056",
+    "school_name": "",              # 설정 화면에서 입력
+    "school_code": "",              # NEIS 표준 학교코드 (설정 화면에서 학교 검색)
     "office_code": "S10",          # 경남교육청 기본값
     "office_name": "경상남도교육청",
     "school_type": "중학교",         # 초등학교, 중학교, 고등학교, 특수학교

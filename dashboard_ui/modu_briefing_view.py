@@ -135,7 +135,7 @@ class ModuJarvisBriefingView(tk.Frame):
         core_row.pack(anchor="w")
 
         tk.Label(core_row, text="⌬", font=("Consolas", 16, "bold"), fg=Colors.PRIMARY, bg="#070D1A").pack(side="left")
-        sch_title = f" {self.cfg.get('school_name', '삼현여자중학교')} AI비서"
+        sch_title = f" {self.cfg.get('school_name', '') or '우리 학교'} AI비서"
         tk.Label(core_row, text=sch_title, font=("Pretendard", 12, "bold"), fg=Colors.PRIMARY, bg="#070D1A").pack(side="left")
 
         self.badge_sync = tk.Label(core_row, text=" NEIS LINKED ", font=("Consolas", 8, "bold"), fg="#050811", bg=Colors.SUCCESS, padx=5, pady=1)
@@ -143,7 +143,7 @@ class ModuJarvisBriefingView(tk.Frame):
 
         self.lbl_weather = tk.Label(
             left_box,
-            text=f"NEIS CODE: {self.cfg.get('school_code', '9051056')} ({self.cfg.get('office_code', 'S10')})  ·  AIR OPTIMAL  ·  온도 18°C",
+            text=f"NEIS CODE: {self.cfg.get('school_code', '') or '미설정'} ({self.cfg.get('office_code', 'S10')})  ·  AIR OPTIMAL  ·  온도 18°C",
             font=("Consolas", 9),
             fg=Colors.TEXT_MUTED,
             bg="#070D1A",
@@ -707,7 +707,7 @@ class ModuJarvisBriefingView(tk.Frame):
 
     def _fetch_class_timetable(self):
         office = self.cfg.get("office_code", "S10")
-        code = self.cfg.get("school_code", "9051056")
+        code = self.cfg.get("school_code", "")
         sch_type = self.cfg.get("school_type", "중학교")
         grade = str(self.var_grade.get())
         class_num = str(self.var_class.get())
@@ -984,7 +984,7 @@ class ModuJarvisBriefingView(tk.Frame):
 
         hdr = tk.Frame(top, bg="#0C1A30", padx=16, pady=12)
         hdr.pack(fill="x")
-        tk.Label(hdr, text="📅 삼현여자중학교 연간 학사일정 전체 목록", font=("Pretendard", 12, "bold"), fg=Colors.PRIMARY, bg="#0C1A30").pack(side="left")
+        tk.Label(hdr, text=f"📅 {self.cfg.get('school_name', '') or '우리 학교'} 연간 학사일정 전체 목록", font=("Pretendard", 12, "bold"), fg=Colors.PRIMARY, bg="#0C1A30").pack(side="left")
 
         tree_f = tk.Frame(top, bg="#080E1C", padx=14, pady=10)
         tree_f.pack(fill="both", expand=True)
@@ -1147,7 +1147,7 @@ class ModuJarvisBriefingView(tk.Frame):
 
     def _fetch_meal_data_async(self):
         office = self.cfg.get("office_code", "S10")
-        code = self.cfg.get("school_code", "9051056")
+        code = self.cfg.get("school_code", "")
         ymd = self.meal_date.strftime("%Y%m%d")
 
         def _worker():
@@ -1203,7 +1203,7 @@ class ModuJarvisBriefingView(tk.Frame):
             matrix_frame.columnconfigure(c, weight=1, minsize=140)
 
         office = self.cfg.get("office_code", "S10")
-        code = self.cfg.get("school_code", "9051056")
+        code = self.cfg.get("school_code", "")
         mon = self.meal_date - timedelta(days=self.meal_date.weekday())
         fri = mon + timedelta(days=4)
 
@@ -1378,7 +1378,7 @@ class ModuJarvisBriefingView(tk.Frame):
     # =========================================================================
     def _fetch_all_neis_data_async(self):
         office = self.cfg.get("office_code", "S10")
-        code = self.cfg.get("school_code", "9051056")
+        code = self.cfg.get("school_code", "")
         sch_type = self.cfg.get("school_type", "중학교")
         key = self.cfg.get("neis_api_key", "")
         grade = str(self.var_grade.get()) if hasattr(self, "var_grade") else "1"

@@ -2819,7 +2819,7 @@ class EduFineSmartDashboard(tk.Tk):
 
         tk.Label(c, text="학교 코드:", font=Fonts.CAPTION, fg=Colors.TEXT, bg=Colors.CARD_BG).grid(row=3, column=0, sticky="w", pady=6)
         self.entry_school_code = tk.Entry(c, width=15, font=Fonts.CAPTION)
-        self.entry_school_code.insert(0, self.cfg.get("school_code", "9010185"))
+        self.entry_school_code.insert(0, self.cfg.get("school_code", ""))
         self.entry_school_code.grid(row=3, column=1, sticky="w", pady=6, ipady=3)
 
         tk.Label(c, text="담당 학년 / 반:", font=Fonts.CAPTION, fg=Colors.TEXT, bg=Colors.CARD_BG).grid(row=4, column=0, sticky="w", pady=6)
@@ -3366,7 +3366,7 @@ class EduFineSmartDashboard(tk.Tk):
     # ==========================================
     def _fetch_neis_data_thread(self):
         office = self.cfg.get("office_code", "S10")
-        code = self.cfg.get("school_code", "9051056")
+        code = self.cfg.get("school_code", "")
         sch_type = self.cfg.get("school_type", "중학교")
         grade = self.cfg.get("grade", "1")
         class_num = self.cfg.get("class_num", "7")
