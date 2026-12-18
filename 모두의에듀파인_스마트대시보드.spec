@@ -26,24 +26,64 @@ for name in dll_names:
     if os.path.exists(full_p):
         extra_binaries.append((full_p, "."))
 
-extra_datas = [
-    ("templates", "templates"),
-    ("automation_scripts", "automation_scripts"),
-    ("webview_lib", "webview_lib"),
+import fnmatch
+
+# ── exe에 넣을 데이터 폴더 ──────────────────────────────────────
+# 폴더를 통째로 넣지 않고 파일을 하나씩 모으면서 개인정보·비밀 값이 든 파일은 뺀다.
+# (HTML 웹앱 3종은 templates/webapps 안에 있고, 앱도 그곳을 먼저 찾는다.)
+spec_dir = os.path.abspath(SPECPATH)
+DATA_DIRS = ["templates", "automation_scripts", "webview_lib"]
+
+# 빼는 폴더 (이름이 같으면 어느 깊이에 있어도 제외)
+EXCLUDE_DIRS = {
+    ".git", "__pycache__", ".venv", "venv", "build", "dist",
+    "캡처", "출력", "NPKI",
+}
+# 빼는 파일 (파일 이름 기준 패턴)
+EXCLUDE_FILES = [
+    # 실제 교사 성명·나이스 ID가 든 시간표
+    "전체_교사_시간표.*",
+    # 비밀 값·개인 설정
+    ".env", "config.json", "teacher_config.json", "oauth_client.json",
+    "token*.json", "credentials*.json", "*.p12", "*.pfx", "*.key", "*.pem",
+    # 학생·학교 정보가 들 수 있는 작업 결과물
+    "우리반명단.txt", "나의결재선.json", "결재선.json", "결재선_*.json",
+    "공문.json", "공문_*.json", "품의.json", "품의_*.json",
+    "우리학교_*.md", "작업기록.md", "verify_result.json", "dump_*.html",
+    "*.log", "*.png", "*.jpg", "*.hwp", "*.hwpx", "*.pdf", "*.xlsx",
+    # 파이썬 캐시
+    "*.pyc", "*.pyo",
 ]
+# 위 패턴에 걸려도 넣어야 하는 기본 양식 (src 기준 상대 경로)
+ALWAYS_INCLUDE = {
+    os.path.join("templates", "학생명렬표_기본양식.csv"),
+}
 
-# HTML 웹앱 원본 파일 번들링 (모두의툴킷, 모두의룰렛, 모두의 자리뽑기)
-spec_dir = os.path.abspath(r"D:\안티그래비티\7.업무포탈\모두의 에듀파인\모두의에듀파인_대시보드")
-parent_ws = os.path.dirname(spec_dir)
 
-for html_name in ["모두의툴킷.html", "모두의룰렛.html"]:
-    hp = os.path.join(parent_ws, html_name)
-    if os.path.exists(hp):
-        extra_datas.append((hp, "."))
+def _is_excluded(name):
+    return any(fnmatch.fnmatch(name, pat) for pat in EXCLUDE_FILES)
 
-seat_dir = os.path.join(parent_ws, "모두의 자리뽑기")
-if os.path.exists(seat_dir):
-    extra_datas.append((seat_dir, "모두의 자리뽑기"))
+
+def collect_data_files(top):
+    found = []
+    root_abs = os.path.join(spec_dir, top)
+    for root, dirs, files in os.walk(root_abs):
+        dirs[:] = [d for d in dirs if d not in EXCLUDE_DIRS]
+        rel_dir = os.path.relpath(root, spec_dir)
+        for f in files:
+            rel = os.path.join(rel_dir, f)
+            if rel not in ALWAYS_INCLUDE and _is_excluded(f):
+                continue
+            found.append((os.path.join(root, f), rel_dir))
+    return found
+
+
+extra_datas = []
+for top in DATA_DIRS:
+    extra_datas += collect_data_files(top)
+
+# 빌드 로그에 무엇이 빠졌는지 남긴다
+print(f"[spec] 데이터 파일 {len(extra_datas)}개 포함 (제외 규칙 적용)")
 
 # Tcl/Tk 라이브러리 스크립트 디렉토리 번들링
 tcl_lib_dir = os.path.join(MINIFORGE_LIB, "tcl8.6")
